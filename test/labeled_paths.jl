@@ -67,3 +67,23 @@ end
     c_est = pe[(pe.op .== "~") .& (pe.label .== "c"), :est][1]
     @test isapprox(total.est, indirect.est + c_est; atol=1e-8)
 end
+
+@testset "Chained defined parameters carry their delta-method SE" begin
+    # total := direct + indirect must have the same SE as c + a*b written out.
+    df = holzinger_swineford()
+    base = """
+      visual  =~ x1 + x2 + x3
+      textual =~ x4 + x5 + x6
+      speed   =~ x7 + x8 + x9
+      textual ~ a * visual
+      speed   ~ b * textual + c * visual
+    """
+    f1 = sem(base * "  indirect := a*b\n  direct := c\n  total := direct + indirect\n", df)
+    f2 = sem(base * "  total := c + a*b\n", df)
+    p1 = parameterEstimates(f1); p2 = parameterEstimates(f2)
+    t1 = p1[(p1.op .== ":=") .& (p1.lhs .== "total"), :]
+    t2 = p2[(p2.op .== ":=") .& (p2.lhs .== "total"), :]
+    @test t1.est[1] ≈ t2.est[1]
+    @test t1.se[1] > 0
+    @test t1.se[1] ≈ t2.se[1] rtol = 1e-5
+end

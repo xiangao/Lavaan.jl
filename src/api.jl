@@ -46,7 +46,7 @@ function lavaan(model_string::String,
                 meanstructure::Bool = false,
                 fixed_x::Bool = true,
                 std_lv::Bool = false,
-                int_ov_free::Bool = false,
+                int_ov_free::Union{Bool,Nothing} = nothing,
                 int_lv_free::Bool = false,
                 auto_fix_first::Bool = true,
                 auto_fix_single::Bool = true,
@@ -85,7 +85,7 @@ function lavaan(model_string::String,
         meanstructure   = meanstructure,
         fixed_x         = fixed_x,
         std_lv          = std_lv,
-        int_ov_free     = int_ov_free,
+        int_ov_free     = something(int_ov_free, meanstructure),
         int_lv_free     = int_lv_free,
         auto_fix_first  = auto_fix_first,
         auto_fix_single = auto_fix_single,
@@ -220,6 +220,7 @@ function _lavaan_pipeline(model_string::String,
 
     # ── step 07: Build LISREL model ───────────────────────────────────────────
     t1 = time()
+    fill_fixed_x!(pt, stats, ov_names)
     model = build_model(pt, ov_names, lv_names, opts)
     timing[:model] = time() - t1
 

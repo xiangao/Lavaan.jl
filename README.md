@@ -164,9 +164,32 @@ Full documentation: **https://xiangao.github.io/Lavaan.jl/dev/**
 | [GSEM](https://xiangao.github.io/Lavaan.jl/dev/vignettes/GSEM/) | Poisson indicators, Gauss-Hermite quadrature |
 | [SAM](https://xiangao.github.io/Lavaan.jl/dev/vignettes/SAM/) | Structural After Measurement vs standard SEM |
 
+## Corrections, 2026-09-28
+
+Four bugs changed results, and output from earlier versions should be rechecked:
+
+- **Regressions among observed variables were dropped.** A path model such as
+  `y ~ m + x; m ~ x` built a singular implied covariance matrix, the objective sat at
+  its penalty value with zero gradient, and `sem()` reported convergence at the
+  starting values (every coefficient 0.1). Observed variables in regressions now get
+  lavaan's dummy latent representation, and exogenous predictors are handled as
+  under lavaan's `fixed.x = TRUE`, including the degrees of freedom and the
+  baseline model.
+- **Variances were inflated by N/(N-1).** The sample covariance used the N-1
+  denominator; normal-theory ML (and lavaan) uses N.
+- **`information = :expected`, the documented default, was never computed**; the
+  observed Hessian was always used. The two differ in misspecified models, by up to
+  18% for loadings in the test model.
+- **A mean structure was not estimated under ML**: the objective had no mean term, so
+  intercepts stayed at their starting values, and `sem(...; meanstructure = true)`
+  did not free them.
+
+`test/path_models.jl` checks estimates, standard errors, chi-square, df, CFI, TLI
+and RMSEA against R lavaan for four models (`test/reference/path_models.R`).
+
 ## Test suite
 
-326 tests covering: CFA, SEM, syntax parsing, non-convergence safety, fit measures, parameter estimates, FIML, lavTestLRT, modindices, bootstrap SEs, Satorra-Bentler scaled test, ordinal/polychoric DWLS, GSEM (Poisson/mixed), SAM, labeled paths, and `:=` defined parameters with delta-method SEs.
+501 tests covering: CFA, SEM, path models checked against R lavaan, syntax parsing, non-convergence safety, fit measures, parameter estimates, FIML, lavTestLRT, modindices, bootstrap SEs, Satorra-Bentler scaled test, ordinal/polychoric DWLS, GSEM (Poisson/mixed), SAM, labeled paths, and `:=` defined parameters with delta-method SEs, including chained definitions.
 
 ## References
 

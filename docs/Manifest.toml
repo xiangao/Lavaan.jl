@@ -2,7 +2,7 @@
 
 julia_version = "1.12.5"
 manifest_format = "2.0"
-project_hash = "d14344de0acb8ea6b392408079ecda542f36f136"
+project_hash = "a039487a9aebe05db5bec6593a84504654eb0add"
 
 [[deps.ADTypes]]
 git-tree-sha1 = "f7304359109c768cf32dc5fa2d371565bb63b68a"
@@ -448,9 +448,9 @@ version = "1.4.0"
 
 [[deps.Lavaan]]
 deps = ["CSV", "DataFrames", "Distributions", "ForwardDiff", "LinearAlgebra", "Optim", "Printf", "Random", "RecipesBase", "SparseArrays", "SpecialFunctions", "Statistics", "StatsAPI"]
-path = "/home/xao/projects/software/Lavaan.jl"
+path = ".."
 uuid = "ce2a13a7-56b1-4859-b5a1-430ba1139435"
-version = "0.1.0"
+version = "0.1.1"
 
 [[deps.LazilyInitializedFields]]
 git-tree-sha1 = "0f2da712350b020bc3957f269c9caad516383ee0"

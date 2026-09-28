@@ -50,6 +50,12 @@ function ml_objective(theta::AbstractVector{T},
 
             w_g = n_g / N_total
             F  += w_g * (logdet_Sigma + tr_term - stats.logdet_S[g] - T(p))
+            # Mean part of the normal likelihood. Without it a mean structure is
+            # not estimated at all: intercepts stay at their starting values.
+            if model.options.meanstructure
+                d = stats.mu[g] .- Mu_list[g]
+                F += w_g * dot(d, chol_g \ d)
+            end
         end
     elseif !is_crossed
         # Nested Multilevel (MUML) ...

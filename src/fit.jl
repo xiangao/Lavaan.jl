@@ -31,7 +31,19 @@ function model_df(stats::SampleStats, model::LavaanModel)::Int
     # Number of non-redundant moments per group
     moments_per_group = p * (p + 1) ÷ 2 + (has_mean ? p : 0)
     total_moments = moments_per_group * model.nblocks
-    return max(total_moments - nθ, 0)
+    # Under fixed_x the exogenous (co)variances and means are fixed at their sample
+    # values, so they are neither parameters nor restrictions: drop those moments.
+    return max(total_moments - nθ - n_fixed_x(model.partable), 0)
+end
+
+n_fixed_x(pt::ParTable) = count(i -> pt.exo[i] && pt.free[i] == 0 && pt.op[i] in ("~~", "~1"), eachindex(pt.id))
+
+"""Pairs (i, j), i < j, of exogenous observed variables fixed at sample values."""
+function fixed_x_pairs(model::LavaanModel)
+    pt = model.partable
+    idx = Dict(v => i for (i, v) in enumerate(model.ov_names))
+    [(pt.block[i], idx[pt.lhs[i]], idx[pt.rhs[i]]) for i in eachindex(pt.id)
+     if pt.exo[i] && pt.free[i] == 0 && pt.op[i] == "~~" && pt.lhs[i] != pt.rhs[i]]
 end
 
 """
@@ -130,6 +142,17 @@ function fit_baseline_model(model::LavaanModel,
             push!(free_map,  (:theta, j, j))
             push!(free_fidx, pt_bl.free[row])
         end
+        # With a mean structure the baseline's means are saturated, so their MLE
+        # is the sample mean; fixing them there leaves only the covariance misfit.
+        if model.options.meanstructure
+            Nu .= stats.mu[min(g, length(stats.mu))]
+        end
+        # As in lavaan, the baseline keeps the exogenous covariances fixed at
+        # their sample values under fixed_x.
+        for (b, i, j) in fixed_x_pairs(model)
+            b == g || continue
+            Theta[i, j] = Theta[j, i] = stats.S[min(g, length(stats.S))][i, j]
+        end
 
         blocks_bl[g] = LISRELBlock(
             Lambda, Theta, Psi, Beta, Nu, Alpha,
@@ -163,7 +186,7 @@ function fit_baseline_model(model::LavaanModel,
     end
 
     F_bl = Optim.minimum(result_bl)
-    df_bl = baseline_df(stats, nblocks)
+    df_bl = baseline_df(stats, nblocks) - length(fixed_x_pairs(model))
     return (F_bl, df_bl)
 end
 

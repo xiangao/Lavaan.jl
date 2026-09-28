@@ -10,7 +10,40 @@
 #   lhs ~~ rhs  (either ∈lv)→ Psi[lv_idx(lhs), lv_idx(rhs)]
 #   lhs ~1      (lhs ∈ ov)  → Nu[ov_idx(lhs)]
 #   lhs ~1      (lhs ∈ lv)  → Alpha[lv_idx(lhs)]
+#
+# Observed variables in regressions. As in lavaan's LISREL representation, every
+# observed variable that appears in a `~` row (either side) gets a dummy latent
+# variable with loading fixed at 1 and residual variance fixed at 0. Its regressions
+# go into Beta, its (residual) variance and covariances into Psi, its intercept into
+# Alpha. Covariance rows linking a dummy to another observed variable make that one
+# a dummy too. Dummies are appended after the real latents, so real latents keep
+# indices 1..q.
 # ─────────────────────────────────────────────────────────────────────────────
+
+"""Observed variables that need a dummy latent (see header)."""
+function dummy_ov_names(pt::ParTable, ov_names::Vector{String}, lv_names::Vector{String})
+    ov_set = Set(ov_names)
+    d = Set{String}()
+    for i in eachindex(pt.op)
+        pt.op[i] == "~" || continue
+        pt.lhs[i] in ov_set && push!(d, pt.lhs[i])
+        pt.rhs[i] in ov_set && push!(d, pt.rhs[i])
+    end
+    changed = true
+    while changed
+        changed = false
+        for i in eachindex(pt.op)
+            pt.op[i] == "~~" || continue
+            a, b = pt.lhs[i], pt.rhs[i]
+            if (a in d) && (b in ov_set) && !(b in d)
+                push!(d, b); changed = true
+            elseif (b in d) && (a in ov_set) && !(a in d)
+                push!(d, a); changed = true
+            end
+        end
+    end
+    [v for v in ov_names if v in d]
+end
 
 """
     build_model(pt, ov_names, lv_names, opts) → LavaanModel
@@ -35,9 +68,17 @@ function build_model(pt::ParTable,
     # Single-block for Phase 1 (Phase 4 extends to multiple blocks)
     nblocks = maximum(pt.block; init=1)
 
+    dummies = dummy_ov_names(pt, ov_names, lv_names)
+    lvx_idx = copy(lv_idx)
+    for (k, v) in enumerate(dummies)
+        lvx_idx[v] = q + k
+    end
+    qx = q + length(dummies)
+
     blocks = Vector{LISRELBlock}(undef, nblocks)
     for g in 1:nblocks
-        blocks[g] = _build_block(pt, g, ov_names, lv_names, ov_idx, lv_idx, p, q, opts)
+        blocks[g] = _build_block(pt, g, ov_names, lv_names, ov_idx, lvx_idx, p, qx, opts;
+                                 dummies = Set(dummies))
     end
 
     total_nfree = nfree(pt)
@@ -52,7 +93,7 @@ end
 function _build_block(pt::ParTable, g::Int,
                       ov_names, lv_names,
                       ov_idx, lv_idx,
-                      p, q, opts)::LISRELBlock
+                      p, q, opts; dummies = Set{String}())::LISRELBlock
 
     lv_set = Set(lv_names)
     ov_set = Set(ov_names)
@@ -76,6 +117,11 @@ function _build_block(pt::ParTable, g::Int,
     free_map  = Tuple{Symbol,Int,Int}[]
     free_fidx = Int[]   # which θ index
 
+    # Dummy latents: Lambda[ov, dummy] = 1, fixed.
+    for v in dummies
+        Lambda[ov_idx[v], lv_idx[v]] = 1.0
+    end
+
     # ── Iterate parTable rows for this block ──────────────────────────────
     for i in eachindex(pt.id)
         pt.block[i] != g && continue
@@ -90,7 +136,19 @@ function _build_block(pt::ParTable, g::Int,
         is_free = pt.free[i] > 0
 
         if op == "=~"
-            if haskey(ov_idx, rhs)
+            if rhs in dummies
+                # Indicator that is also in a regression: its dummy loads on lhs
+                r, c = lv_idx[rhs], lv_idx[lhs]
+                Beta[r, c]      = val
+                Beta_free[r, c] = is_free
+                if is_free
+                    push!(free_map, (:beta, r, c))
+                    push!(free_fidx, pt.free[i])
+                end
+                pt.mat[i]     = "beta"
+                pt.mat_row[i] = r
+                pt.mat_col[i] = c
+            elseif haskey(ov_idx, rhs)
                 # Standard measurement: Lambda[ov, lv]
                 r, c = ov_idx[rhs], lv_idx[lhs]
                 Lambda[r, c]      = val
@@ -131,8 +189,9 @@ function _build_block(pt::ParTable, g::Int,
                 pt.mat_row[i] = r
                 pt.mat_col[i] = c
             end
-            # Note: observed regression (lhs ∈ ov) requires dummy LV expansion
-            # This is deferred to Phase 4 full SEM support
+            if !(haskey(lv_idx, lhs) && haskey(lv_idx, rhs))
+                error("Lavaan.jl: regression $lhs ~ $rhs could not be placed in the model matrices.")
+            end
 
         elseif op == "~~"
             if haskey(lv_idx, lhs) && haskey(lv_idx, rhs)
@@ -174,7 +233,18 @@ function _build_block(pt::ParTable, g::Int,
             end
 
         elseif op == "~1"
-            if haskey(ov_idx, lhs)
+            if lhs in dummies
+                r = lv_idx[lhs]
+                Alpha[r]      = val
+                Alpha_free[r] = is_free
+                if is_free
+                    push!(free_map, (:alpha, r, 1))
+                    push!(free_fidx, pt.free[i])
+                end
+                pt.mat[i]     = "alpha"
+                pt.mat_row[i] = r
+                pt.mat_col[i] = 1
+            elseif haskey(ov_idx, lhs)
                 r = ov_idx[lhs]
                 Nu[r]      = val
                 Nu_free[r] = is_free

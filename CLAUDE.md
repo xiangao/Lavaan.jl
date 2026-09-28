@@ -88,3 +88,16 @@ Uses diagonal MI approximation (no Schur complement). Test threshold > 3.0 is sa
 - EFA: ML extraction + 5 rotations implemented; no confirmatory/bifactor EFA
 - Bootstrap SE test uses loose ratio bounds (0.3–3.0) due to sampling variability
 - GSEM cost is O(N·Q^q) — may be slow for models with many latent factors at Q=15
+
+## 2026-09-28 — Path models, and three results-changing bugs
+
+Regressions among observed variables were silently skipped in `model.jl` ("deferred
+to Phase 4"), so every path model returned its starting values with "Converged: Yes".
+Now: dummy latents for observed variables in `~` rows (`dummy_ov_names`), exogenous
+predictors under fixed.x (`_add_exogenous_observed`, `fill_fixed_x!`, df and baseline
+adjusted). Also fixed: S used the N-1 divisor (variances inflated by N/(N-1));
+`information = :expected` was the documented default but never computed; the ML
+objective had no mean term, so mean structures were not estimated; chained `:=`
+parameters (total := direct + indirect) got SE 0. `test/path_models.jl` checks four
+models against R lavaan (`test/reference/path_models.R`) at 1e-4 on estimates and
+0.1% on SEs. Old tests use atol 1e-2, too loose to see the divisor bug.

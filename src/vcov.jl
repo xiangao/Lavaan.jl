@@ -68,7 +68,16 @@ function compute_vcov(model::LavaanModel,
     N = Float64(stats.ntotal)
 
     # Scale H to information scale: I = (N/2) * H
-    I_mat = (N / 2) .* H
+    I_obs = (N / 2) .* H
+    I_mat = I_obs
+    # Expected (Fisher) information, lavaan's default for complete-data ML. It
+    # was advertised as the default here but never computed; the observed
+    # Hessian was always used, which differs from it in misspecified models.
+    if opts.information == :expected && opts.estimator == :ML && isempty(opts.clusters) &&
+       opts.missing_method != :fiml && opts.se in (:standard,)
+        Ie = _expected_information_ml(model, stats, theta_hat)
+        Ie === nothing || (I_mat = Ie)
+    end
 
     # Invert via Cholesky if PD, else via pinv with warning
     vcov_mat = try
@@ -101,6 +110,38 @@ function compute_vcov(model::LavaanModel,
 
     # Ensure symmetry (small numerical drift)
     return Matrix{Float64}((vcov_mat + vcov_mat') / 2)
+end
+
+# ─── Expected information for normal-theory ML ────────────────────────────────
+
+"""
+    _expected_information_ml(model, stats, theta) → Matrix or nothing
+
+I(θ) = Σ_g n_g [ ½ J_g' (Σ_g⁻¹ ⊗ Σ_g⁻¹) J_g + K_g' Σ_g⁻¹ K_g ],
+with J_g = ∂vec Σ_g/∂θ and K_g = ∂μ_g/∂θ (the mean part only with a mean
+structure). This is lavaan's `information = "expected"`.
+"""
+function _expected_information_ml(model::LavaanModel, stats::SampleStats, theta::Vector{Float64})
+    try
+        nθ = length(theta)
+        I_mat = zeros(nθ, nθ)
+        for g in 1:model.nblocks
+            fS(t) = vec(compute_implied_typed(model, t)[1][g])
+            J = ForwardDiff.jacobian(fS, theta)
+            Sg = compute_implied_typed(model, theta)[1][g]
+            Si = inv(Symmetric(Sg))
+            ng = Float64(stats.nobs[min(g, length(stats.nobs))])
+            I_mat .+= ng .* 0.5 .* (J' * kron(Si, Si) * J)
+            if model.options.meanstructure
+                fM(t) = compute_implied_typed(model, t)[2][g]
+                K = ForwardDiff.jacobian(fM, theta)
+                I_mat .+= ng .* (K' * Si * K)
+            end
+        end
+        return Matrix{Float64}((I_mat + I_mat') / 2)
+    catch
+        return nothing
+    end
 end
 
 # ─── Casewise score outer product (meat of sandwich) ──────────────────────────
@@ -308,6 +349,7 @@ function compute_defined_params!(pt::ParTable, vcov_mat::Matrix{Float64})
 
     n_free = size(vcov_mat, 1)
     defined_est = Dict{String, Float64}()  # accumulate as we go (for chained := )
+    defined_grad = Dict{String, Vector{Float64}}()  # ∂(defined)/∂θ, for the chain rule
 
     for i in eachindex(pt.op)
         pt.op[i] == ":=" || continue
@@ -341,6 +383,20 @@ function compute_defined_params!(pt::ParTable, vcov_mat::Matrix{Float64})
             end
             grad_theta[idx] += dfdlbl
         end
+        # Chain rule through earlier defined parameters (e.g. total := direct + indirect).
+        # They sit in ctx as constants, so without this term their contribution to
+        # the gradient, and hence to the SE, was dropped.
+        for (d, gd) in defined_grad
+            ctx_hi = copy(ctx); ctx_hi[d] = ctx[d] + h
+            ctx_lo = copy(ctx); ctx_lo[d] = ctx[d] - h
+            dfdd = try
+                (_eval_defined_expr(expr_str, ctx_hi) - _eval_defined_expr(expr_str, ctx_lo)) / (2h)
+            catch
+                0.0
+            end
+            dfdd == 0 || (grad_theta .+= dfdd .* gd)
+        end
+        defined_grad[lhs] = grad_theta
 
         se_sq = dot(grad_theta, vcov_mat * grad_theta)
         se    = sqrt(max(se_sq, 0.0))

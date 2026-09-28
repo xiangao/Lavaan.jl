@@ -48,6 +48,13 @@ function build_partable(rows::Vector{ParsedRow},
         user_rows = _add_residual_variances(user_rows, ov_names, lv_names, opts, nblocks)
     end
 
+    # ── Step 2b: exogenous observed variables of regressions ──────────────────
+    # An observed variable that only ever appears as a predictor needs its
+    # (co)variances in the model, or the implied covariance matrix is singular.
+    # With fixed_x (lavaan's default) they are fixed at their sample values, filled
+    # in once sample statistics exist; otherwise they are free.
+    user_rows = _add_exogenous_observed(user_rows, ov_names, lv_names, opts, nblocks)
+
     # ── Step 3: auto-add latent variable variances ────────────────────────────
     user_rows = _add_latent_variances(user_rows, lv_names, opts, nblocks)
 
@@ -219,6 +226,67 @@ function _add_residual_variances(rows::Vector{PTRow}, ov_names, lv_names, opts, 
         end
     end
     return rows
+end
+
+# ─── Step 2b: exogenous observed variables ────────────────────────────────────
+
+"""Observed variables that appear on the right of `~` but never on the left of
+`~` and never as indicators (lavaan's `ov.x`)."""
+function exogenous_ov(rows, ov_names, lv_names)
+    ov_set = Set(ov_names)
+    pred = String[]
+    notx = Set{String}()
+    for r in rows
+        if r.op == "~"
+            r.lhs in ov_set && push!(notx, r.lhs)
+            r.rhs in ov_set && !(r.rhs in pred) && push!(pred, r.rhs)
+        elseif r.op == "=~"
+            push!(notx, r.rhs)
+        end
+    end
+    [v for v in pred if !(v in notx)]
+end
+
+function _add_exogenous_observed(rows::Vector{PTRow}, ov_names, lv_names, opts, nblocks)
+    x = exogenous_ov(rows, ov_names, lv_names)
+    isempty(x) && return rows
+    freeflag = opts.fixed_x ? 0 : 1
+    for g in 1:nblocks
+        for i in eachindex(x), j in i:length(x)
+            a, b = x[i], x[j]
+            (_row_exists(rows, a, "~~", b, g) || _row_exists(rows, b, "~~", a, g)) && continue
+            push!(rows, PTRow(a, "~~", b; user=0, block=g, free=freeflag, exo=opts.fixed_x,
+                              lower = a == b ? 0.0 : -Inf))
+        end
+        if opts.meanstructure
+            for a in x
+                _row_exists(rows, a, "~1", "1", g) && continue
+                push!(rows, PTRow(a, "~1", "1"; user=0, block=g, free=freeflag, exo=opts.fixed_x))
+            end
+        end
+    end
+    return rows
+end
+
+"""
+    fill_fixed_x!(pt, stats, ov_names)
+
+Set the fixed exogenous (co)variances and means (rows with `exo = true`) to their
+sample values, as lavaan does under `fixed.x = TRUE`. Must run before `build_model`,
+which reads fixed values from `ustart`.
+"""
+function fill_fixed_x!(pt::ParTable, stats, ov_names::Vector{String})
+    idx = Dict(v => i for (i, v) in enumerate(ov_names))
+    for i in eachindex(pt.id)
+        (pt.exo[i] && pt.free[i] == 0) || continue
+        g = min(max(pt.block[i], 1), length(stats.S))
+        if pt.op[i] == "~~"
+            pt.ustart[i] = stats.S[g][idx[pt.lhs[i]], idx[pt.rhs[i]]]
+        elseif pt.op[i] == "~1"
+            pt.ustart[i] = stats.mu[g][idx[pt.lhs[i]]]
+        end
+    end
+    pt
 end
 
 # ─── Step 3: auto-add latent variable variances ───────────────────────────────

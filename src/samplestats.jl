@@ -25,10 +25,11 @@ function compute_samplestats(data::LavaanData, opts::LavaanOptions)::SampleStats
         # Sample mean
         mu_list[g] = vec(mean(X, dims=1))
 
-        # Sample covariance (N-1 denominator, matching R's cov())
-        # lavaan uses (n-1)/n scaling internally (sample.cov.rescale)
-        # but stores the unscaled version; we follow suit
-        S = cov(X)    # (N-1) denominator
+        # Sample covariance with the N denominator. This is what the normal
+        # likelihood uses and what lavaan's ML fits are based on (lavaan rescales a
+        # user-supplied N-1 matrix by (N-1)/N for the same reason). An N-1 matrix
+        # inflates every variance estimate by N/(N-1).
+        S = cov(X; corrected = false)
 
         # Ridge regularization if requested
         if opts.ridge
