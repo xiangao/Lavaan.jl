@@ -7,7 +7,7 @@
 # 1e20 penalty with zero gradient, and sem() reported convergence at the starting
 # values (every coefficient 0.1).
 # ─────────────────────────────────────────────────────────────────────────────
-using Test, Lavaan, DataFrames, DelimitedFiles
+using Test, Lavaan, DataFrames, DelimitedFiles, Random, Statistics
 
 const REF = joinpath(@__DIR__, "reference")
 
@@ -65,5 +65,16 @@ cases = [
                 @test fm[:rmsea] ≈ Float64(rf.rmsea) atol = 1e-4
             end
         end
+    end
+end
+
+@testset "Standardized slope is invariant to outcome units" begin
+    rng = MersenneTwister(73)
+    x = randn(rng,300)
+    y = 3x + 2randn(rng,300)
+    for scale in (1.,10.)
+        fit = sem("y ~ x",DataFrame(x=x,y=scale*y))
+        table = standardizedSolution(fit)
+        @test only(table.est_std[table.op .== "~"]) ≈ cor(x,y) atol=1e-5
     end
 end

@@ -3,6 +3,8 @@
 # Mirrors lavaan's parameterEstimates(), fitMeasures(), lavInspect(), etc.
 # ─────────────────────────────────────────────────────────────────────────────
 
+const _parameter_ops = Set(["=~", "~~", "~", "~1", ":=", "~*~", "|"])
+
 # ─── parameterEstimates ───────────────────────────────────────────────────────
 
 """
@@ -20,12 +22,7 @@ function parameterEstimates(fit::LavaanFit;
 
     pt = fit.partable
 
-    # Collect user-visible rows (user=1 and auto ~~ rows)
-    mask = (pt.user .== 1) .| (pt.op .== "~~") .| (pt.op .== "~1")
-    # For simplicity: include all rows with op in model operators
-    # "|" is the threshold operator used for ordinal variables
-    model_ops = Set(["=~", "~~", "~", "~1", ":=", "~*~", "|"])
-    idxs = [i for i in eachindex(pt.id) if pt.op[i] in model_ops]
+    idxs = findall(in(_parameter_ops), pt.op)
 
     # Build output columns
     lhs   = pt.lhs[idxs]
@@ -54,6 +51,7 @@ function parameterEstimates(fit::LavaanFit;
         free   = free,
     )
 
+    standardized && (df.est_std = _standardized_values(fit, idxs))
     return df
 end
 
@@ -142,63 +140,40 @@ Return the fully standardized solution (std.all in lavaan).
 Standardizes by dividing each estimate by appropriate sd ratio.
 """
 function standardizedSolution(fit::LavaanFit)::DataFrame
-    df = parameterEstimates(fit)
+    parameterEstimates(fit; standardized=true)
+end
 
-    pt      = fit.partable
-    stats   = fit.samplestats
-    implied = fit.implied
-    p       = stats.p
-
-    # Collect observed and implied variances (first block / first group)
-    S_g     = stats.S[1]
-    Sigma_g = implied.Sigma[1]
-
-    ov_names = fit.model.ov_names
-    lv_names = fit.model.lv_names
-    ov_idx   = Dict(v => i for (i,v) in enumerate(ov_names))
-    lv_idx   = Dict(v => i for (i,v) in enumerate(lv_names))
-
-    # Compute total variances for observed (diagonal of S) and latent (from Σ)
-    # For latent, we approximate total variance from Sigma_g projected back
-    # (Phase 1 approximation: use diagonal of Sigma_g for implied latent variances)
-    # Full standardized solution for latents requires the model-implied latent cov matrix
-    # which needs separate extraction; for now return std.lv style approximation
-
-    est_std = copy(df.est)
-    for i in eachindex(df.est)
-        lhs_v = df.lhs[i]
-        rhs_v = df.rhs[i]
-        op_v  = df.op[i]
-
-        lhs_is_ov = haskey(ov_idx, lhs_v)
-        rhs_is_ov = haskey(ov_idx, rhs_v)
-
-        if isnan(df.est[i])
-            est_std[i] = NaN
-            continue
+function _standardized_values(fit, rows)
+    pt = fit.partable
+    theta = get_est(pt)
+    variances = map(eachindex(fit.model.blocks)) do group
+        observed = diag(fit.implied.Sigma[group])
+        vars = Dict(zip(fit.model.ov_names, observed))
+        if !isempty(fit.model.lv_names)
+            mats = fill_block(fit.model.blocks[group], theta)
+            A = I - mats.Beta
+            latent = diag(A \ mats.Psi / A')
+            merge!(vars, Dict(zip(fit.model.lv_names, latent)))
         end
-
-        if op_v == "=~"
-            # Factor loading: std = loading * sd(lv_rhs? no, rhs is indicator) /sd(lhs)
-            # std.all: multiply by sd(rhs_indicator)/sd(lhs_factor)
-            # Approximation: use diagonal of implied Sigma for indicator sd
-            if rhs_is_ov
-                j_rhs  = ov_idx[rhs_v]
-                sd_ind = sqrt(max(Sigma_g[j_rhs, j_rhs], 0.0))
-                # Latent sd: we don't have direct access here, skip for Phase 1
-                est_std[i] = df.est[i] # placeholder
-            end
-        elseif op_v == "~~" && lhs_is_ov && rhs_is_ov
-            j1 = ov_idx[lhs_v]
-            j2 = ov_idx[rhs_v]
-            denom = sqrt(Sigma_g[j1,j1] * Sigma_g[j2,j2])
-            est_std[i] = denom > 0 ? df.est[i] / denom : NaN
-        end
+        vars
     end
-
-    result = copy(df)
-    result.est_std = est_std
-    return result
+    return map(rows) do i
+        op = pt.op[i]
+        est = pt.est[i]
+        op in ("~", "=~", "~~", "~1", "|") || return est
+        vars = variances[pt.block[i]]
+        lhs = sqrt(max(get(vars, pt.lhs[i], NaN), 0.0))
+        if op in ("~1", "|")
+            return lhs > 0 ? est / lhs : NaN
+        end
+        rhs = sqrt(max(get(vars, pt.rhs[i], NaN), 0.0))
+        if op == "~"
+            return lhs > 0 ? est * rhs / lhs : NaN
+        elseif op == "=~"
+            return rhs > 0 ? est * lhs / rhs : NaN
+        end
+        lhs * rhs > 0 ? est / (lhs * rhs) : NaN
+    end
 end
 
 # ─── lavInspect ───────────────────────────────────────────────────────────────
