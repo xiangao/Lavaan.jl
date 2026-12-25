@@ -6,8 +6,8 @@
 """
     validate_model_data(pt, data, opts)
 
-Validate that the model and data are consistent before fitting.
-Raises informative errors for common problems.
+Before fitting we check whether we can use the data for the model we specified. For common
+errors we say what went wrong.
 """
 function validate_model_data(pt::ParTable, data::LavaanData, opts::LavaanOptions)
     warnings = String[]
@@ -57,7 +57,7 @@ end
 """
     check_ov_names_in_data(ov_names, df)
 
-Check all model-referenced observed variables are present in the DataFrame.
+For example, did we find every observed variable in the model in the DataFrame?
 """
 function check_ov_names_in_data(ov_names::Vector{String}, df::DataFrame)
     df_cols = string.(names(df))

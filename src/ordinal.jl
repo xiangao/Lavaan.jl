@@ -40,10 +40,13 @@ const _NORM = Normal()
 """
     bivnorm_cdf(h, k, rho) → Float64
 
-Bivariate standard normal CDF: P(X₁ ≤ h, X₂ ≤ k) where Corr(X₁,X₂) = ρ.
+Suppose I want the probability that both scores fall below the mean. I set h = k = 0. With
+two independent standard normal scores I should get a quarter. What if they are correlated?
+Here I calculate P(X₁ ≤ h, X₂ ≤ k) for any two cutoffs and Corr(X₁,X₂) = ρ.
 
-Uses 20-point Gauss-Legendre on the 1D integral representation:
-    P = ∫₀^{Φ(h)} Φ((k − ρ·Φ⁻¹(u)) / √(1−ρ²)) du
+As a check set ρ to zero. We can take Φ(k) outside the integral and get Φ(h) times Φ(k), as
+we should for two independent normals. In general I use 20-point Gauss-Legendre quadrature
+for P = ∫₀^{Φ(h)} Φ((k − ρ·Φ⁻¹(u)) / √(1−ρ²)) du.
 """
 function bivnorm_cdf(h::Real, k::Real, rho::Real)::Float64
     h, k, rho = Float64(h), Float64(k), Float64(rho)
@@ -136,8 +139,9 @@ end
 """
     fit_thresholds(y) → OrdinalThresholds
 
-Estimate thresholds for an ordinal variable using ML (probit link).
-y must be an integer vector with values 1..k (recoded internally if needed).
+If y takes the values 1, 2 and 3 I need two cutoffs. I fit a probit by maximum likelihood to
+get them. More generally I take an integer vector of responses in k categories, recoding
+them as 1..k if necessary.
 """
 function fit_thresholds(y::Vector{Int})::OrdinalThresholds
     y = y .- minimum(y) .+ 1          # recode to 1..k
@@ -183,9 +187,11 @@ end
 """
     polychoric_cor(y1, y2) → Float64
 
-Estimate the polychoric correlation between two ordinal variables.
-Two-stage: thresholds from univariate probit (stage 1), then profile
-likelihood over ρ = tanh(z) holding thresholds fixed (stage 2).
+Suppose we observe two variables each with five categories. We first estimate four
+thresholds for each variable separately by probit. That takes care of eight parameters. How
+many do we have left? Just the polychoric correlation. Holding the thresholds fixed we
+maximize the profile likelihood over z. We use ρ = tanh(z) so we always get a correlation
+between minus one and one.
 """
 function polychoric_cor(y1::Vector{Int}, y2::Vector{Int})::Float64
     # Recode to 1..k
@@ -229,7 +235,7 @@ end
 """
     vech_pos(p, i, j) → Int
 
-1-based position of element (i,j) with i≥j in vech(A) (column-major lower-triangular).
+In vech(A) we go down each column starting at the diagonal. Here we want to know where the (i,j) entry ends up. We count from one and take i≥j.
 """
 function vech_pos(p::Int, i::Int, j::Int)::Int
     @assert i >= j
@@ -240,8 +246,9 @@ end
 """
     _polychoric_var(y1, y2, rho_hat, n) → Float64
 
-Asymptotic variance of ρ̂ via numerical second derivative of profile NLL.
-Var(ρ̂) ≈ 1 / I_obs(ρ̂) where I_obs = -∂²ℓ/∂ρ² at ρ̂.
+How precisely did we estimate the correlation? At ρ̂ we take the numerical second derivative
+of the negative profile log likelihood. This gives us I_obs = -∂²ℓ/∂ρ² at ρ̂. We take its
+reciprocal for the asymptotic variance, Var(ρ̂) ≈ 1 / I_obs(ρ̂).
 """
 function _polychoric_var(y1::Vector{Int}, y2::Vector{Int},
                           rho_hat::Float64, n::Int)::Float64

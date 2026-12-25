@@ -17,7 +17,7 @@ end
 """
     summary(fit; fit_measures=false, standardized=false, rsquare=false)
 
-Print a summary of the fitted lavaan model, mirroring R lavaan's output.
+We print the fitted model summary much as we would get it from lavaan in R.
 """
 function Base.summary(fit::LavaanFit;
                        fit_measures::Bool = false,

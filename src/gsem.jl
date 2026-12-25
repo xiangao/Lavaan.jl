@@ -12,11 +12,13 @@
 """
     _gh_nodes_weights(Q) → (nodes, weights)
 
-Compute Q-point Gauss-Hermite quadrature nodes and weights via the symmetric
-tridiagonal Jacobi matrix eigenproblem.
+Suppose we want to use Q points to do the integration. Where do we put the points and what
+weights do we give them? For Gauss-Hermite quadrature we solve an eigenvalue problem for a
+symmetric tridiagonal Jacobi matrix.
 
-Satisfies: ∫_{-∞}^{∞} f(x) exp(-x²) dx ≈ Σ_m w_m f(x_m)
-Normalisation: Σ w_m = √π
+If we got the weights right we should have Σ w_m = √π. Why? Put f(x) = 1 in the
+approximation ∫_{-∞}^{∞} f(x) exp(-x²) dx ≈ Σ_m w_m f(x_m). In this case we know the
+integral and we should get it exactly apart from rounding.
 """
 function _gh_nodes_weights(Q::Int)
     # Off-diagonal of Hermite Jacobi matrix: β_k = sqrt(k/2)
@@ -37,11 +39,11 @@ end
 
 GSEM marginal log-likelihood via product Gauss-Hermite quadrature.
 
-Each variable's contribution to the integrand is determined by opts.family:
-  :gaussian → N(y_ij; ν_j + Λ_j'η, Θ_jj)
-  :poisson  → Poisson(y_ij; exp(ν_j + Λ_j'η))   [log link]
+Say we observe y_ij. Which density do we put in the integral? With opts.family set to
+:gaussian we use N(y_ij; ν_j + Λ_j’η, Θ_jj). With :poisson we use Poisson(y_ij; exp(ν_j +
+Λ_j’η)). We have used the log link in the latter case.
 
-Returns F = -2/N · Σ_i log(L_i)  (minimised at θ̂).
+Why do we put a minus sign in F = -2/N · Σ_i log(L_i)? We want the value θ̂ that maximizes the likelihood and we have a program that minimizes a function.
 """
 function gsem_objective(theta::AbstractVector{T},
                         model::LavaanModel,

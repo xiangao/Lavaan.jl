@@ -148,8 +148,8 @@ const _DATA_DIR = joinpath(@__DIR__, "..", "data")
 """
     holzinger_swineford() → DataFrame
 
-The Holzinger & Swineford (1939) dataset. Classic CFA benchmark.
-301 children, 9 cognitive tests measuring 3 factors (visual, textual, speed).
+We have scores on 9 cognitive tests for 301 children in Holzinger & Swineford (1939). We use
+these data to check a CFA with 3 factors, visual, textual and speed.
 """
 function holzinger_swineford()::DataFrame
     path = joinpath(_DATA_DIR, "HolzingerSwineford1939.csv")
@@ -160,8 +160,8 @@ end
 """
     political_democracy() → DataFrame
 
-The Industrialization and Political Democracy dataset (Bollen, 1989).
-75 developing countries. Classic SEM benchmark.
+For an SEM example we use Bollen’s (1989) data on Industrialization and Political Democracy
+for 75 developing countries.
 """
 function political_democracy()::DataFrame
     path = joinpath(_DATA_DIR, "PoliticalDemocracy.csv")

@@ -10,8 +10,8 @@ const _parameter_ops = Set(["=~", "~~", "~", "~1", ":=", "~*~", "|"])
 """
     parameterEstimates(fit; standardized=false, ci=true, level=0.95) → DataFrame
 
-Return a DataFrame of parameter estimates, standard errors, z-values,
-p-values, and confidence intervals.
+I usually want one row per coefficient in a table. Here I get a DataFrame with the estimate,
+standard error, z-value, p-value and confidence interval for each parameter.
 
 Mirrors lavaan's `parameterEstimates()`.
 """
@@ -136,8 +136,11 @@ end
 """
     standardizedSolution(fit) → DataFrame
 
-Return the fully standardized solution (std.all in lavaan).
-Standardizes by dividing each estimate by appropriate sd ratio.
+Say the score on a test goes up by 2 when the factor goes up by 1. I know the standard
+deviation of the factor is 3. An increase of one standard deviation in the factor would
+therefore give me 6 more points on the test. Is that a lot? If the standard deviation of the
+test score is 10, I get 0.6 of a standard deviation. Dividing the estimates by the
+corresponding ratios of standard deviations I get what lavaan calls std.all.
 """
 function standardizedSolution(fit::LavaanFit)::DataFrame
     parameterEstimates(fit; standardized=true)
@@ -261,8 +264,11 @@ end
 
 Likelihood ratio test comparing two or more nested models.
 
-Models are sorted by df ascending (most free model first). For each pair of
-consecutive models, computes Δχ², Δdf, and p-value from χ²(Δdf).
+Say I fit three models, first letting two loadings differ, then setting them equal and
+finally setting both to zero. I want the cost of the first restriction and the additional
+cost of the second. I put the fit with the fewest degrees of freedom first and sort the
+others by increasing df. For each successive pair I get the difference in the chi-squares
+Δχ². I use χ²(Δdf) to get the p-value.
 
 Also returns AIC, BIC, and log-likelihood for information-criteria comparison.
 
@@ -335,21 +341,21 @@ end
 """
     _mi_score_info(mat, r, c, W, Sigma_inv, V, R) → (g, h_exp)
 
-Analytical score (gradient) and expected information diagonal for one fixed
-parameter.
+In fitting the model I set one loading to zero and left it there. Did I end up at a minimum
+in that direction too? I calculate the score for the fixed parameter and the corresponding
+diagonal element of the expected information. I use analytical derivatives for both.
 
-Derivation (ML, normal theory):
-  g     = ∂F_ML/∂θ_j  = tr(W · ∂Σ/∂θ_j)
-  h_exp = tr(Σ⁻¹ · ∂Σ/∂θ_j · Σ⁻¹ · ∂Σ/∂θ_j)    (expected information / (N/2))
+I work with the normal ML discrepancy. Differentiating once I get g = ∂F_ML/∂θ_j = tr(W ·
+∂Σ/∂θ_j). For the expected information I use h_exp = tr(Σ⁻¹ · ∂Σ/∂θ_j · Σ⁻¹ · ∂Σ/∂θ_j).
+Where did the sample size go? I divided by N/2.
 
 where W = Σ⁻¹ − Σ⁻¹SΣ⁻¹.
 
-For rank-1 perturbations (diagonal Θ, diagonal Ψ):
-  ∂Σ/∂θ = a·aᵀ  →  g = aᵀWa,   h_exp = (aᵀΣ⁻¹a)²
+For a variance in Θ or Ψ I have ∂Σ/∂θ = a·aᵀ. Since this has rank one I just need two
+quadratic forms. I get g = aᵀWa, h_exp = (aᵀΣ⁻¹a)².
 
-For rank-2 perturbations (off-diagonal Θ/Ψ, Λ, β):
-  ∂Σ/∂θ = a·bᵀ + b·aᵀ  →  g = 2·aᵀWb,
-                             h_exp = 2(aᵀΣ⁻¹b)² + 2(aᵀΣ⁻¹a)(bᵀΣ⁻¹b)
+For a covariance in Θ or Ψ or an entry in Λ or β I use the rank two formula. Substituting
+∂Σ/∂θ = a·bᵀ + b·aᵀ I get g = 2·aᵀWb, h_exp = 2(aᵀΣ⁻¹b)² + 2(aᵀΣ⁻¹a)(bᵀΣ⁻¹b).
 
 Returns (NaN, NaN) for unsupported/mean-structure parameters.
 """
@@ -418,20 +424,19 @@ end
 """
     modindices(fit; sort_by=:mi, minimum_mi=0.0) → DataFrame
 
-Modification indices (Lagrange multiplier statistics) for all fixed parameters
-in the model.  A large MI for parameter θ_j indicates that freeing it would
-substantially reduce model chi-square.
+I have already fitted the model. Do I have to fit it again for each parameter I might want
+to free? I do for the exact change in chi-square. For a first guess I use the Lagrange
+multiplier statistic. We call it the modification index. A large one suggests a large drop
+in chi-square.
 
-Columns returned:
-  lhs, op, rhs — parameter identity
-  mi            — modification index (≈ expected Δχ² if freed; ~ χ²(1) under H₀)
-  epc           — expected parameter change (one-step Newton update)
+I look up the parameter by lhs, op and rhs. How much do I expect the chi-square to go down?
+I read off mi. How far do I expect the estimate to move in one Newton step? I read off epc.
+Under the null I compare mi with χ²(1).
 
-Uses the score-test formula:
-  MI  = N/2 · g² / h_exp
-  EPC = −g / h_exp
-where g = ∂F/∂θ_j (analytical gradient) and h_exp is the expected information
-diagonal (analytical, avoids the observed-vs-expected Hessian confound).
+For example let N = 200, g = −0.2 and h_exp = 1. I get EPC = −g / h_exp = 0.2 and MI = N/2 ·
+g² / h_exp = 4. I take g = ∂F/∂θ_j and h_exp from the analytical calculation above. I use
+the diagonal of the expected information here. Substituting the observed Hessian can give me
+a different answer.
 
 # Arguments
 - `sort_by`    : `:mi` (default) sorts by MI descending, `:lhs` sorts alphabetically
@@ -565,14 +570,15 @@ end
 """
     lavPredict(fit; type=:lv) → DataFrame
 
-Compute factor scores (predicted latent variable values) for each observation.
+How well did this student do on the latent factors? Here I predict each of them from the test scores.
 
-Uses the regression method:
-  η̂ᵢ = E[η] + Cov(η,x) Σ⁻¹ (xᵢ − μ)
+If we know nothing about the student we can use the mean of the factor. What can we add if
+we know the student’s test scores? I regress the factor on the scores. I add the regression
+coefficients times the deviations from the means. I get η̂ᵢ = E[η] + Cov(η,x) Σ⁻¹ (xᵢ − μ).
 
 where Cov(η,x) = (I−B)⁻¹ Ψ (I−B)⁻ᵀ Λᵀ.
 
-Returns a DataFrame with one column per latent variable and one row per observation.
+I get one row per person and one column per factor. With 301 people and three factors the DataFrame is 301 by 3.
 
 Mirrors lavaan's `lavPredict(fit, type="lv")`.
 """

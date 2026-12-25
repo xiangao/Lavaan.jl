@@ -15,8 +15,9 @@
 """
     simulateData(fit; n=nothing, seed=nothing) → DataFrame
 
-Generate multivariate-normal data from the model-implied covariance Σ(θ̂)
-and mean μ(θ̂) of a previously-fitted LavaanFit.
+Say we have fitted a model to test scores and want another sample from that model. We take
+Σ(θ̂) and μ(θ̂) from the saved LavaanFit. We draw observations with this covariance and mean
+assuming joint normality.
 
 # Arguments
 - `fit`  : a fitted LavaanFit object
@@ -24,7 +25,7 @@ and mean μ(θ̂) of a previously-fitted LavaanFit.
 - `seed` : integer seed for reproducibility
 
 # Returns
-A DataFrame with the same observed variable names as the original data.
+If we called the scores x and y we’ll again have columns x and y in the DataFrame. We keep all the original observed variable names.
 
 # Example
 ```julia
@@ -83,8 +84,9 @@ df = simulateData(model; n=300, seed=1)
 Any `kwargs` are passed to `lavaan()` (e.g. `meanstructure=true`).
 
 !!! note
-    All parameters must be fixed. Free parameters will be initialized at
-    starting values, which may not match your intended population model.
+    What if I leave a parameter free? I’ll get the starting value. This can be different
+    from the value I had in mind for the population. I have to fix all the parameters
+    before I simulate.
 """
 function simulateData(model_string::String;
                       n::Int = 500,

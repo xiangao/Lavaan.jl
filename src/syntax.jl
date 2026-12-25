@@ -33,7 +33,7 @@
 """
     ParsedRow
 
-One expanded row from the model syntax, before parTable construction.
+Here we have already expanded the syntax. We’ll use this row when we make the parTable.
 """
 struct ParsedRow
     lhs::String
@@ -64,7 +64,7 @@ end
 """
     parse_model_string(model::String) → Vector{ParsedRow}
 
-Parse a lavaan model string into a flat list of expanded parameter rows.
+One line in lavaan syntax can give us several parameters. We expand the string and put all the parameter rows in one list.
 
 # Example
 ```julia
@@ -161,8 +161,8 @@ const BLOCK_OPS      = Set([":"])
 const INTERCEPT_OP   = "~1"
 
 """
-Find the main operator in a formula line.
-Returns (op, lhs_part, rhs_part) or nothing.
+Given a line of the formula we look for the main operator. If we find it we return (op,
+lhs_part, rhs_part). Otherwise we return nothing.
 """
 function _find_operator(line::AbstractString)
     # Try operators in priority order (longest first)
@@ -402,7 +402,7 @@ end
 """
     ov_names_from_rows(rows, lv_names) → Vector{String}
 
-Extract observed variable names (variables that appear in model but are not latent).
+Which names do we need from the data? Take the variables in the model and leave out the latent ones.
 """
 function ov_names_from_rows(rows::Vector{ParsedRow}, lv_names::Vector{String})::Vector{String}
     seen = Set{String}()

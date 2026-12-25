@@ -243,7 +243,7 @@ Variances and Covariances:
 <section id="under-the-hood-polychoric-correlations" class="level2">
 <h2 class="anchored" data-anchor-id="under-the-hood-polychoric-correlations">Under the Hood: Polychoric Correlations</h2>
 <p>When dealing with ordinal data, <code>Lavaan.jl</code> performs a two-stage estimation process: 1. <strong>Threshold Estimation</strong>: For each ordinal variable, thresholds are estimated assuming a latent underlying normal distribution. 2. <strong>Correlation Estimation</strong>: Polychoric correlations (for ordinal-ordinal pairs) or polyserial correlations (for ordinal-continuous pairs) are calculated.</p>
-<p>The resulting correlation matrix is then used in the DWLS estimation.</p>
+<p>We now have the correlations we need. We use this matrix to fit the model by DWLS.</p>
 </section>
 <section id="interpreting-results" class="level2">
 <h2 class="anchored" data-anchor-id="interpreting-results">Interpreting Results</h2>

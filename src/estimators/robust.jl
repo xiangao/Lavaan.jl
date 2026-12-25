@@ -20,9 +20,9 @@
 """
     _vech_indices(p) → Vector{Tuple{Int,Int}}
 
-Column-major lower-triangle index pairs for a p×p symmetric matrix.
-r-th pair (a,b) satisfies a ≥ b; used for vech(·) operations throughout
-the robust/sandwich estimator machinery.
+Take the first column of a symmetric p×p matrix, then the second column starting at the
+diagonal and so on. We get vech. Here we keep track of the row and column (a,b) of the r-th
+entry. We always have a ≥ b. We need these pairs for the sandwich calculation.
 """
 function _vech_indices(p::Int)::Vector{Tuple{Int,Int}}
     pairs = Tuple{Int,Int}[]
@@ -91,8 +91,8 @@ end
 """
     _compute_Delta_g(model, theta_hat, vech_idx, g) → Matrix{Float64}
 
-Jacobian of vech(Σ_g(θ)) with respect to θ (d × nθ).
-Computed via ForwardDiff.
+How does a small change in one parameter change the distinct entries of Σ_g? We use
+ForwardDiff to differentiate vech(Σ_g(θ)) with respect to θ. We have d rows and nθ columns.
 """
 function _compute_Delta_g(model::LavaanModel,
                            theta_hat::Vector{Float64},

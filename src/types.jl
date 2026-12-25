@@ -247,8 +247,8 @@ end
 """
     FIMLPattern
 
-One distinct missing-data pattern for FIML estimation.
-Observations are grouped by pattern to share Cholesky decompositions.
+Suppose ten observations have the same variables missing. For FIML we can do one Cholesky
+decomposition for all ten. We store one such pattern here.
 """
 struct FIMLPattern
     obs_idx::Vector{Int}       # which columns are observed
@@ -360,7 +360,7 @@ end
 """
     ImpliedMoments
 
-Model-implied covariance matrices and mean vectors at a given θ.
+For a given θ we get a covariance matrix and a vector of means for each group.
 """
 struct ImpliedMoments
     Sigma::Vector{Matrix{Float64}}    # model-implied cov per block

@@ -151,7 +151,7 @@ window.Quarto = {
 </header>
 
 
-<p>Mediation analysis is a common application of SEM, where the researcher explores the mechanism by which one variable affects another through a third variable (the mediator).</p>
+<p>Suppose X affects Y in part by changing M. How much of the effect goes through M? We can use an SEM for this mediation calculation.</p>
 <section id="the-mediation-model" class="level2">
 <h2 class="anchored" data-anchor-id="the-mediation-model">The Mediation Model</h2>
 <p>In a simple mediation model, we have: - <strong>Independent variable (<span class="math inline">\(X\)</span>)</strong> - <strong>Mediator variable (<span class="math inline">\(M\)</span>)</strong> - <strong>Dependent variable (<span class="math inline">\(Y\)</span>)</strong></p>
@@ -187,7 +187,7 @@ window.Quarto = {
 </section>
 <section id="multiple-mediators" class="level2">
 <h2 class="anchored" data-anchor-id="multiple-mediators">Multiple Mediators</h2>
-<p>You can easily extend this to models with multiple mediators, whether they are in parallel or in a serial sequence.</p>
+<p>With two mediators we can put them side by side or let the first affect the second.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> <span class="st">"""</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="st">  m1 ~ a1 * x</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="st">  m2 ~ a2 * x</span></span>
@@ -216,7 +216,7 @@ window.Quarto = {
 <span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="st">    indirect := a * b</span></span>
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span></span>
 <span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>fit <span class="op">=</span> <span class="fu">sem</span>(model, data)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>By using latent variables, you can account for measurement error, which often biases estimates of indirect effects in standard regression-based mediation.</p>
+<p>What if we measure the mediator with error? We can get a biased indirect effect in the usual regression. We can allow for the error by treating the mediator as latent.</p>
 <section id="example-latent-mediation-with-holzinger-swineford" class="level3">
 <h3 class="anchored" data-anchor-id="example-latent-mediation-with-holzinger-swineford">Example: Latent Mediation with Holzinger-Swineford</h3>
 <div id="cace2984" class="cell" data-execution_count="1">

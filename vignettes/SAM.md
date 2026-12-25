@@ -1,6 +1,6 @@
 # Structural After Measurement (SAM) in Lavaan.jl
 
-**Structural After Measurement (SAM)** is a robust estimation approach for structural equation models (Rosseel & Loh, 2022). Unlike standard SEM, which estimates measurement and structural parameters simultaneously, SAM separates these steps. This prevents measurement model misspecification from biasing the structural path estimates.
+Suppose we misspecify the measurement model. How much will this affect the coefficients in the structural equations? To limit the effect we can fit the measurement model first and then estimate the structural coefficients. This is Structural After Measurement (SAM) (Rosseel & Loh, 2022).
 
 ## Why use SAM?
 
@@ -69,13 +69,13 @@ SAM Beta (dem60 ~ ind60): 0.5362
 
 ## Fitting from Summary Statistics
 
-Because the structural step of SAM relies only on latent covariances, `Lavaan.jl` also supports fitting models directly from a covariance matrix and sample size. This is used internally by SAM but can be called manually via `lavaan()`.
+For the second step we only need the covariances of the latent variables. We could therefore
+use an interface taking summary statistics. We do this internally in SAM. We haven’t made
+this interface public yet.
 
 ```julia
-# Fit a model using only a covariance matrix
-fit = lavaan(model_syntax, nothing; 
-             sample_cov = my_cov_matrix, 
-             sample_nobs = 500)
+# Illustrative only. The public summary-statistics API is not exposed yet.
+# fit = lavaan(model_syntax, nothing; sample_cov=my_cov_matrix, sample_nobs=500)
 ```
 
 ## Implementation Notes

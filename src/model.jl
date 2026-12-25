@@ -282,10 +282,10 @@ end
 """
     fill_block!(block, theta)
 
-Update LISREL matrix templates from the free parameter vector θ.
-This is called inside the optimizer on every function evaluation.
+Each time the optimizer tries a new θ we put those free parameter values in the LISREL
+matrices.
 
-The type parameter T allows ForwardDiff Dual numbers to flow through.
+We use T here since ForwardDiff will also pass us Dual numbers.
 """
 function fill_block(block::LISRELBlock, theta::AbstractVector{T}) where T
     # Create mutable matrix views with type T

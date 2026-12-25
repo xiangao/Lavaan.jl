@@ -4,7 +4,7 @@
 CurrentModule = Lavaan
 ```
 
-Mediation analysis is a common application of SEM, where the researcher explores the mechanism by which one variable affects another through a third variable (the mediator).
+Suppose X affects Y in part by changing M. How much of the effect goes through M? We can use an SEM for this mediation calculation.
 
 ```@setup lavaan_mediation_walkthrough
 using Lavaan, DataFrames, Random
@@ -90,7 +90,7 @@ parameterEstimates(fit)[parameterEstimates(fit).op .== ":=", [:lhs, :op, :rhs, :
 
 ## Multiple Mediators
 
-You can easily extend this to models with multiple mediators, whether they are in parallel or in a serial sequence.
+With two mediators we can put them side by side or let the first affect the second.
 
 ```@example lavaan_mediation_walkthrough
 # Parallel mediators
@@ -131,7 +131,7 @@ fit = sem(model, data_latent)
 parameterEstimates(fit)[parameterEstimates(fit).op .== ":=", [:lhs, :op, :rhs, :est, :se]]
 ```
 
-By using latent variables, you can account for measurement error, which often biases estimates of indirect effects in standard regression-based mediation.
+What if we measure the mediator with error? We can get a biased indirect effect in the usual regression. We can allow for the error by treating the mediator as latent.
 
 ### Example: Latent Mediation with Holzinger-Swineford
 

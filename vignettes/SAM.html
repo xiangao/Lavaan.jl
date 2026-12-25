@@ -112,7 +112,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><strong>Structural After Measurement (SAM)</strong> is a robust estimation approach for structural equation models (Rosseel &amp; Loh, 2022). Unlike standard SEM, which estimates measurement and structural parameters simultaneously, SAM separates these steps. This prevents measurement model misspecification from biasing the structural path estimates.</p>
+<p>Suppose we misspecify the measurement model. How much will this affect the coefficients in the structural equations? To limit the effect we can fit the measurement model first and then estimate the structural coefficients. This is Structural After Measurement (SAM) (Rosseel &amp; Loh, 2022).</p>
 <section id="why-use-sam" class="level2">
 <h2 class="anchored" data-anchor-id="why-use-sam">Why use SAM?</h2>
 <ul>
@@ -176,7 +176,7 @@ SAM Beta (dem60 ~ ind60): 0.2982</code></pre>
 </section>
 <section id="fitting-from-summary-statistics" class="level2">
 <h2 class="anchored" data-anchor-id="fitting-from-summary-statistics">Fitting from Summary Statistics</h2>
-<p>Because the structural step of SAM relies only on latent covariances, <code>Lavaan.jl</code> also supports fitting models directly from a covariance matrix and sample size. This is used internally by SAM but can be called manually via <code>lavaan()</code>.</p>
+<p>For the second step we only need the covariances of the latent variables. We could therefore use an interface taking summary statistics. We do this internally in SAM. We haven’t made this interface public yet.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># (Illustrative — summary-stats API not yet exposed)</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># fit = lavaan(model_syntax, nothing; sample_cov=my_cov_matrix, sample_nobs=500)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>

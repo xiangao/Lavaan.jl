@@ -20,9 +20,12 @@
 """
     model_df(stats, model) → Int
 
-Degrees of freedom for the target model.
-df = [p(p+1)/2 * ngroups] − nfree   (when meanstructure=false)
-   = [p(p+1)/2 + p] * ngroups − nfree  (when meanstructure=true)
+Say we observe three variables for one group and estimate five parameters. How many degrees
+of freedom do we have? We have three variances and three covariances so we have one degree
+of freedom left. In general with meanstructure=false we have df = [p(p+1)/2 * ngroups] −
+nfree. If we also use the sample means we get p more observations on the moments for each
+group. For meanstructure=true we have df = [p(p+1)/2 + p] * ngroups − nfree where we count
+any parameters we estimate for the means in nfree too.
 """
 function model_df(stats::SampleStats, model::LavaanModel)::Int
     p    = stats.p
@@ -38,7 +41,7 @@ end
 
 n_fixed_x(pt::ParTable) = count(i -> pt.exo[i] && pt.free[i] == 0 && pt.op[i] in ("~~", "~1"), eachindex(pt.id))
 
-"""Pairs (i, j), i < j, of exogenous observed variables fixed at sample values."""
+"""Say we have three observed exogenous variables. We take pairs (i, j) with i < j so we get (1,2), (1,3) and (2,3). We fix the corresponding entries at their sample values."""
 function fixed_x_pairs(model::LavaanModel)
     pt = model.partable
     idx = Dict(v => i for (i, v) in enumerate(model.ov_names))
@@ -49,9 +52,10 @@ end
 """
     baseline_df(stats) → Int
 
-Degrees of freedom for the baseline (independence) model.
-Only variances free (p per group), no covariances.
-df_baseline = p(p+1)/2 * ngroups − p * ngroups  =  p(p-1)/2 * ngroups
+With three independent variables we just estimate three variances. We are left with three
+degrees of freedom. For p variables we leave out all the covariances and estimate p
+variances per group. We get df_baseline = p(p+1)/2 * *ngroups − p* * ngroups = p(p-1)/2 *
+ngroups.
 """
 function baseline_df(stats::SampleStats, nblocks::Int)::Int
     p = stats.p
@@ -63,8 +67,8 @@ end
 """
     build_baseline_partable(model) → ParTable
 
-Construct a ParTable for the independence (baseline) model.
-Only observed variances are free; all covariances = 0.
+To make the ParTable for the independence model we leave each observed variance free. We fix
+every covariance at zero.
 """
 function build_baseline_partable(model::LavaanModel, stats::SampleStats)::ParTable
     p = stats.p
@@ -101,8 +105,8 @@ end
 """
     fit_baseline_model(model, stats, opts) → (F_baseline, df_baseline)
 
-Fit the independence model and return (objective value, degrees of freedom).
-We reuse the existing optimization pipeline but with a simplified model.
+How much worse do we do imposing independence? We use the same program to fit this simpler
+model and return both the value of the objective and the degrees of freedom.
 """
 function fit_baseline_model(model::LavaanModel,
                              stats::SampleStats,
@@ -219,7 +223,9 @@ end
 """
     rmsea_ci(chisq, df, N; alpha=0.10) → (lower, upper)
 
-90% confidence interval for RMSEA using the non-central chi-square inversion.
+If we knew the noncentrality parameter we could get the two quantiles of the noncentral
+chi-square. For a 90% interval for RMSEA I do the calculation the other way around. I take
+the observed chi-square as given and solve for the two noncentrality parameters.
 """
 function rmsea_ci(chisq::Float64, df::Int, N::Int; alpha::Float64=0.10)
     df == 0 && return (0.0, 0.0)
@@ -259,7 +265,7 @@ end
 """
     robust_ncp_ccdf(df, ncp, x)
 
-P(χ²(df, ncp) ≥ x) with clamping to avoid non-convergence in SpecialFunctions.
+Here we want P(χ²(df, ncp) ≥ x). We restrict the argument to a range where we can get convergence in SpecialFunctions.
 """
 function robust_ncp_ccdf(df::Int, ncp::Float64, x::Float64)
     (isnan(x) || isinf(x) || x < 0) && return 0.0
@@ -299,8 +305,8 @@ end
 """
     compute_fit_measures(fit) → Dict{Symbol,Float64}
 
-Compute all model fit indices and store in fit.fit_measures.
-Also fits and caches the baseline model in fit.baseline.
+We fit the independence model once and save the fit in fit.baseline. If we just want the fit
+indices we can look them up in fit.fit_measures.
 
 Called after optimization and vcov are complete.
 """

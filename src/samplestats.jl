@@ -6,8 +6,8 @@
 """
     compute_samplestats(data, opts) → SampleStats
 
-Compute sample covariance matrices, means, and (optionally) asymptotic
-weight matrices from prepared data.
+Now that we have the data in the form we need, we calculate the means and covariance
+matrices. We can also ask for the asymptotic weight matrices.
 """
 function compute_samplestats(data::LavaanData, opts::LavaanOptions)::SampleStats
     ngroups = data.ngroups
@@ -191,8 +191,9 @@ end
 """
     build_fiml_patterns(X) → Vector{FIMLPattern}
 
-Group rows of X (with NaN for missing) by missing-data pattern.
-Each distinct pattern of observed/missing produces one FIMLPattern.
+Suppose we observe the first and third variables for two people and only the first for a
+third person. How many patterns do we have? Two. We make one FIMLPattern for each distinct
+set of observed columns. We mark the missing entries of X with NaN.
 """
 function build_fiml_patterns(X::Matrix{Float64})::Vector{FIMLPattern}
     n, p = size(X)
@@ -218,7 +219,7 @@ end
 """
     safe_cholesky(A) → Cholesky factorization or error with context
 
-Wraps cholesky() with a more informative error for non-PD matrices.
+If cholesky() fails because the matrix isn’t positive definite we give more detail on what went wrong.
 """
 function safe_cholesky(A::AbstractMatrix)
     try

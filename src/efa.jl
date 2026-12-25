@@ -44,10 +44,10 @@ end
 
 Minimum-residual ML extraction for k factors.
 
-Parameterization:
-  - Λ is p × k; lower triangular identification (Λ[i,j] = 0 for i < j)
-  - Θ = diag(exp(t)) ensures positivity
-  - Objective: F_ML = log|Λ Λᵀ + Θ| + tr((Λ Λᵀ + Θ)⁻¹ S) − log|S| − p
+Suppose we have three tests and two factors. I set the loading of the first test on the
+second factor to zero. More generally I use a p × k matrix Λ with Λ[i,j] = 0 for i < j for
+identification. I use Θ = diag(exp(t)) so I can vary t without worrying about negative
+variances. I minimize F_ML = log|Λ Λᵀ + Θ| + tr((Λ Λᵀ + Θ)⁻¹ S) − log|S| − p.
 """
 function _extract_ml_efa(S::Matrix{Float64}, k::Int;
                           maxit::Int = 2000,
@@ -151,8 +151,10 @@ end
 """
     _rotate_quartimax(L; normalize, maxit, tol) → (L_rot, T)
 
-Orthogonal quartimax rotation. Maximizes sum of fourth powers of loadings
-(simplest structure within each variable). Uses pairwise Jacobi sweeps.
+Say a variable has two loadings of 0.5. I can rotate them to √0.5 and zero. The sum of
+squares hasn’t changed. The sum of fourth powers has doubled. With quartimax we try to get a
+simple pattern for each variable by maximizing the latter sum over orthogonal rotations. We
+use Jacobi sweeps.
 """
 function _rotate_quartimax(L::Matrix{Float64};
                             normalize::Bool = true,
@@ -194,10 +196,10 @@ end
 """
     _rotate_oblique(L, criterion; epsilon, maxit, tol) → (P, T, Phi)
 
-General oblique rotation via gradient descent on the rotation matrix T
-(an invertible k × k matrix with columns normalized to unit length).
+I use gradient descent for an oblique rotation. I allow any invertible k × k matrix T and
+normalize the length of each column to one.
 
-The pattern matrix is P = L * (T')⁻¹ and factor correlations Φ = T' T.
+Given T we get the pattern matrix P = L * (T’)⁻¹. To see how correlated the factors are we calculate Φ = T’ T.
 
 `criterion` must be a concrete callable (use `where {C}` dispatch so
 ForwardDiff can specialize on the concrete function type).

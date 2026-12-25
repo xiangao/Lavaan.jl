@@ -4,7 +4,9 @@
 CurrentModule = Lavaan
 ```
 
-Standard SEM assumes that all observed indicators follow a multivariate normal distribution. However, in many research settings, you may have count data, binary outcomes, or other non-Gaussian distributions. 
+Say we have a count of visits to a doctor and a dummy for whether the person ever went.
+Would we be willing to assume the two have a joint normal distribution? This is the sort of
+problem we run into with the usual normality assumption on the indicators in SEM.
 
 `Lavaan.jl` supports **Generalized SEM (GSEM)**, allowing you to specify different distributions (families) for different outcome variables within the same model.
 
@@ -20,7 +22,7 @@ GSEM uses **Gauss-Hermite quadrature** to integrate the conditional likelihood o
 
 ## Example: Poisson Indicators in CFA
 
-In this example, we simulate and fit a CFA model where the indicators are count variables following a Poisson distribution.
+Let’s generate Poisson counts for the indicators and fit a confirmatory factor model to the counts.
 
 ```@example lavaan_gsem
 using Lavaan, DataFrames, Random

@@ -27,8 +27,8 @@
 """
     vech(A) → Vector
 
-Lower-triangular vectorization of a symmetric matrix (column-major order).
-For a p×p matrix, returns p(p+1)/2 elements.
+For a p×p symmetric matrix we only need p(p+1)/2 entries. We take the lower triangle one
+column at a time and include the diagonal.
 """
 function vech(A::AbstractMatrix{T})::Vector{T} where T
     p = size(A, 1)
@@ -78,8 +78,8 @@ end
 """
     compute_gamma(stats, g) → Matrix{Float64}
 
-Compute or retrieve cached Gamma for group g.
-Uses normal-theory formula (empirical 4th-order extension in Phase 3).
+For group g we use Gamma if we already have it. Otherwise we calculate it under normality.
+The extension using empirical fourth moments is in Phase 3.
 """
 function compute_gamma(stats::SampleStats, g::Int)::Matrix{Float64}
     if stats.Gamma !== nothing

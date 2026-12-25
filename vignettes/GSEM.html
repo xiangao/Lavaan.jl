@@ -141,7 +141,7 @@ window.Quarto = {
 </header>
 
 
-<p>Standard SEM assumes that all observed indicators follow a multivariate normal distribution. However, in many research settings, you may have count data, binary outcomes, or other non-Gaussian distributions.</p>
+<p>Say we have a count of visits to a doctor and a dummy for whether the person ever went. Would we be willing to assume the two have a joint normal distribution? This is the sort of problem we run into with the usual normality assumption on the indicators in SEM.</p>
 <p><code>Lavaan.jl</code> supports <strong>Generalized SEM (GSEM)</strong>, allowing you to specify different distributions (families) for different outcome variables within the same model.</p>
 <section id="supported-families" class="level2">
 <h2 class="anchored" data-anchor-id="supported-families">Supported Families</h2>
@@ -153,7 +153,7 @@ window.Quarto = {
 </section>
 <section id="example-poisson-indicators-in-cfa" class="level2">
 <h2 class="anchored" data-anchor-id="example-poisson-indicators-in-cfa">Example: Poisson Indicators in CFA</h2>
-<p>In this example, we simulate and fit a CFA model where the indicators are count variables following a Poisson distribution.</p>
+<p>Let’s generate Poisson counts for the indicators and fit a confirmatory factor model to the counts.</p>
 <div id="55fc8c71" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">Lavaan</span>, <span class="bu">DataFrames</span>, <span class="bu">Random</span>, <span class="bu">Distributions</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>

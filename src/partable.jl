@@ -417,8 +417,8 @@ end
 # ─── Step 9-10: Equality constraints, free indices, plabels ───────────────────
 
 """
-Build a map from user label → equality constraint ID.
-All rows sharing the same label will share the same free parameter index.
+Suppose we give two coefficients the same label. We look up the equality constraint ID for
+the label and use the same free parameter index for both rows.
 """
 function _collect_label_map(rows::Vector{PTRow})::Dict{String,Int}
     label_map = Dict{String,Int}()
@@ -568,8 +568,8 @@ end
 For any variable declared as :poisson in `family`, fix its residual variance
 row (op="~~", lhs==rhs) to 0 and mark as not-free.
 
-This is required because Poisson has no free dispersion parameter — the variance
-equals the mean and is determined by λ, not a separate Θ_jj entry.
+Why do we leave out Θ_jj here? For a Poisson variable with mean λ we already know the
+variance. It is λ too. We have no dispersion parameter to estimate.
 """
 function _fix_poisson_residuals!(pt::ParTable, family::Dict{String,Symbol})
     isempty(family) && return

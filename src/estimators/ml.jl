@@ -16,8 +16,8 @@
 """
     ml_objective(theta, model, stats) → scalar
 
-Normal-theory ML discrepancy function.
-Returns F_ML(θ) — minimized at θ̂.
+I use F_ML(θ) to measure the discrepancy under normality. If I try two values of θ I keep
+the one with the smaller discrepancy. The minimum occurs at θ̂.
 """
 function ml_objective(theta::AbstractVector{T},
                       model::LavaanModel,
@@ -183,8 +183,8 @@ end
 """
     ml_loglikelihood(theta, model, stats) → scalar
 
-Log-likelihood value at θ (for AIC/BIC computation).
-ℓ(θ) = -N/2 * [p*log(2π) + F_ML(θ) + log|S|]
+To compare two models fitted to the same data we can drop the terms that don’t involve θ. To
+report AIC and BIC I put them back in. I use ℓ(θ) = -N/2 * [p*log(2π) + F_ML(θ) + log|S|].
 """
 function ml_loglikelihood(theta::Vector{Float64},
                           model::LavaanModel,
@@ -202,8 +202,8 @@ end
 """
     estimator_objective(theta, model, stats, estimator) → scalar
 
-Route to the correct estimator's objective function.
-Currently implemented: :ML, :MLR, :MLM (all use the normal-theory objective).
+I use the same objective for :ML, :MLR and :MLM. In all three cases I minimize the
+discrepancy I would use under normality.
 """
 function estimator_objective(theta::AbstractVector{T},
                               model::LavaanModel,

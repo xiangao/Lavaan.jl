@@ -26,7 +26,8 @@
 """
     compute_vcov(model, stats, opts, theta_hat, converged, warnings) → Matrix{Float64}
 
-Compute the parameter covariance matrix (nfree × nfree) at θ̂.
+If we estimate three parameters we need three variances and three covariances. Here we put
+them in a symmetric matrix. In general the matrix is nfree × nfree and we evaluate it at θ̂.
 
 Returns a NaN-filled matrix if not converged or if the Hessian is singular.
 Appends to `warnings` on any failure.
@@ -149,8 +150,9 @@ end
 """
     _compute_score_outer(model, lavdata, theta_hat, warnings) → Matrix or nothing
 
-Compute the sandwich meat B̂ = (1/N²) Σᵢ sᵢ sᵢᵀ where sᵢ is the gradient
-of the casewise ML log-likelihood contribution for observation i.
+How much does observation i contribute to the score? Take the derivative sᵢ of its ML log
+likelihood. For the middle matrix in the sandwich we add up the outer products and divide by
+N squared. We get B̂ = (1/N²) Σᵢ sᵢ sᵢᵀ.
 
 Computes the Jacobian analytically:
   sᵢ = (1/2) Δᵀ vech(Wᵢ)  where Wᵢ = Σ⁻¹(xᵢ-μ)(xᵢ-μ)ᵀΣ⁻¹ - Σ⁻¹
@@ -209,9 +211,9 @@ end
 """
     _bootstrap_vcov(model, opts, lavdata, theta_hat, warnings) → Matrix or nothing
 
-Compute parameter covariance via nonparametric bootstrap.
-Resamples rows (within groups) R times, re-optimizes each sample, and
-returns the sample covariance of the R parameter vectors.
+Say we have 100 people in one group and 80 in another. In a bootstrap sample we again want
+100 and 80. We draw rows with replacement separately in each group and fit the model again.
+We do this R times. We take the sample covariance matrix of the R vectors of estimates.
 
 Uses Julia threads for parallelism.
 """
@@ -290,7 +292,7 @@ end
 """
     fill_ses!(pt, theta_hat, vcov_mat)
 
-Write SEs, z-values, p-values, and 95% CIs back into the ParTable.
+We now have the standard errors. We put them in the ParTable together with the z-values, p-values and 95% confidence intervals.
 """
 function fill_ses!(pt::ParTable,
                    theta_hat::Vector{Float64},
@@ -333,9 +335,9 @@ end
 Evaluate all `:=` defined parameters in the ParTable and fill in their
 estimates and delta-method standard errors.
 
-Algorithm (delta method):
-  If f = f(a, b, ...) where a, b, ... are labeled free parameters,
-  then SE²(f) = ∇f' · V · ∇f  where ∇f[k] = ∂f/∂θ_k for free index k.
+Suppose we label two free parameters a and b and want the standard error of a function f of
+the two. We use the delta method. For f = f(a, b, …) we have SE²(f) = ∇f’ · V · ∇f where
+∇f[k] = ∂f/∂θ_k for free index k.
 """
 function compute_defined_params!(pt::ParTable, vcov_mat::Matrix{Float64})
     # Build label → (estimate, free_index) maps from free params with labels

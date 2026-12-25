@@ -49,8 +49,9 @@ end
 """
     compute_implied_typed(model, theta) → (Sigma, Mu) with type T
 
-Type-preserving version used inside the objective function.
-Returns Sigma and Mu with the same numeric type as theta (Float64 or Dual).
+Say we call the objective with theta of type Dual. If we were to store Sigma and Mu as
+Float64 we would lose the derivatives. Here we give both the same numeric type as theta,
+Dual or Float64.
 """
 function compute_implied_typed(model::LavaanModel,
                                 theta::AbstractVector{T}) where T <: Real

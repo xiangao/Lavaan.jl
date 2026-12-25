@@ -44,7 +44,7 @@ When dealing with ordinal data, `Lavaan.jl` performs a two-stage estimation proc
 1. **Threshold Estimation**: For each ordinal variable, thresholds are estimated assuming a latent underlying normal distribution.
 2. **Correlation Estimation**: Polychoric correlations (for ordinal-ordinal pairs) or polyserial correlations (for ordinal-continuous pairs) are calculated.
 
-The resulting correlation matrix is then used in the DWLS estimation.
+We now have the correlations we need. We use this matrix to fit the model by DWLS.
 
 ## Interpreting Results
 

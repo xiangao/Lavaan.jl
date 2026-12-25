@@ -27,8 +27,9 @@
 """
     fiml_group_objective(Sigma_g, Mu_g, patterns) → scalar
 
-Compute the FIML objective for one group given typed model-implied moments.
-Returns F_FIML = -2 Σᵢ ℓᵢ  (minimized at θ̂).
+For a given group we take the means and covariances implied by the model, keeping their
+numeric type. We add up the individual log likelihoods and multiply by minus two. We return
+F_FIML = -2 Σᵢ ℓᵢ. We get θ̂ by minimizing this sum with the minus sign.
 """
 function fiml_group_objective(Sigma_g::Matrix{T},
                                Mu_g::Vector{T},
@@ -78,12 +79,13 @@ end
 """
     fiml_objective(theta, model, stats) → scalar
 
-Full-information ML discrepancy function for incomplete data.
-Patterns are read from stats.fiml_patterns (precomputed in compute_samplestats).
+For incomplete data we use the missingness patterns in stats.fiml_patterns. We already
+sorted out the patterns in compute_samplestats. Here we use them to evaluate the full
+information ML discrepancy.
 
-When meanstructure=false (default), uses sample means for residuals — same as
-lavaan's behavior, which concentrates the likelihood over the mean and gives
-the same estimate as ML for complete data.
+By default meanstructure=false. What do we subtract when we form the residuals? The sample
+means, as in lavaan. We have concentrated out the mean. With complete data we get the same
+estimate as with ML.
 """
 function fiml_objective(theta::AbstractVector{T},
                         model::LavaanModel,
